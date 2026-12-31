@@ -82,7 +82,7 @@ export function LaSoModal({ open, onClose, chart, scores, initialPalace = null }
         {/* Top bar */}
         <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-[#F7F2E7]/95 backdrop-blur border-b border-[#74624C]/18">
           <div className="flex items-center gap-2.5">
-            <img src="/avh-logo.png" alt="AVH" className="w-7 h-7 object-contain translate-y-0.5" />
+            <img src="/avh-logo.png" alt="AVH" className="w-7 h-7 object-contain" />
             <div>
               <h2 className="font-display text-lg md:text-xl italic font-semibold leading-tight text-[#221E1C]">
                 Lá số Tử Vi của {chart.input.name}
@@ -147,7 +147,7 @@ export function LaSoModal({ open, onClose, chart, scores, initialPalace = null }
                   src="/avh-logo.png"
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute w-40 h-40 object-contain opacity-[0.06]"
+                  className="pointer-events-none absolute w-36 h-36 object-contain opacity-[0.065]"
                 />
                 <span className="font-ui text-[10px] font-semibold tracking-[0.2em] uppercase text-[#188E8C]">
                   Tử Vi AVH · Thiên Bàn

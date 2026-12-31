@@ -151,12 +151,12 @@ export function CelestialAstrolabe({
         <div
           className="absolute inset-0 flex items-center justify-center pointer-events-none"
         >
-          <div className="rounded-full bg-[#FDFBF6]/95 border border-[#188E8C]/20 shadow-[0_8px_24px_-12px_rgba(24,142,140,0.45)] flex items-center justify-center p-2.5 overflow-hidden animate-pulse-soft"
+          <div className="rounded-full bg-[radial-gradient(circle_at_35%_28%,#FFFFFF_0%,#F4ECDC_100%)] border border-[#188E8C]/30 shadow-[0_8px_24px_-12px_rgba(24,142,140,0.45)] flex items-center justify-center animate-pulse-soft"
                style={{ width: size * 0.44, height: size * 0.44 }}>
             <img
               src="/avh-logo.png"
               alt="Tử Vi AVH"
-              className="w-full h-full object-contain scale-[1.24] translate-y-[20%]"
+              className="w-[66%] h-[66%] object-contain drop-shadow-[0_2px_6px_rgba(24,142,140,0.2)]"
             />
           </div>
         </div>

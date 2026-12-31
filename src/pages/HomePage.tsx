@@ -9,7 +9,6 @@ import {
   encodeBirthToken,
   loadReportHistory,
   removeReportHistoryEntry,
-  SAMPLE_INPUT,
   type SavedReportEntry,
 } from '../lib/astrology/encode';
 import { convertSolar2Lunar } from '../lib/astrology/lunar';
@@ -229,11 +228,11 @@ export function HomePage({ onOpenReport }: HomePageProps) {
               className="absolute inset-4 rounded-full border border-[#B68942]/28 animate-ring-expand"
               style={{ animationDelay: '0.55s' }}
             />
-            <div className="relative w-28 h-28 rounded-full bg-[#FDFBF6] border border-[#188E8C]/25 shadow-[0_14px_40px_-14px_rgba(24,142,140,0.42)] flex items-center justify-center p-5 overflow-hidden">
+            <div className="relative w-28 h-28 rounded-full bg-[radial-gradient(circle_at_35%_28%,#FFFFFF_0%,#F4ECDC_100%)] border border-[#188E8C]/35 ring-1 ring-[#B68942]/25 ring-offset-2 ring-offset-[#F7F2E7] shadow-[0_14px_40px_-14px_rgba(24,142,140,0.42)] flex items-center justify-center">
               <img
                 src="/avh-logo.png"
                 alt="Tử Vi AVH"
-                className="w-full h-full object-contain scale-[1.22] translate-y-[20%]"
+                className="w-16 h-16 object-contain drop-shadow-[0_2px_8px_rgba(24,142,140,0.18)]"
               />
             </div>
           </div>
@@ -259,7 +258,7 @@ export function HomePage({ onOpenReport }: HomePageProps) {
           <img
             src="/avh-logo.png"
             alt="Tử Vi AVH"
-            className="w-7 h-7 object-contain translate-y-0.5"
+            className="w-7 h-7 object-contain"
           />
           <span className="font-display text-[17px] italic font-semibold text-[#221E1C]">
             Tử Vi <span className="text-[#188E8C]">AVH</span>
@@ -313,14 +312,6 @@ export function HomePage({ onOpenReport }: HomePageProps) {
                   </button>
                 ))}
               </div>
-
-              <button
-                type="button"
-                onClick={() => onOpenReport(encodeBirthToken(SAMPLE_INPUT))}
-                className="mt-7 font-ui text-[12px] text-[#8A7E72] hover:text-[#188E8C] transition-colors underline underline-offset-4 decoration-dotted cursor-pointer"
-              >
-                Xem lá số mẫu
-              </button>
             </div>
           )}
 
@@ -504,7 +495,7 @@ export function HomePage({ onOpenReport }: HomePageProps) {
                           <img
                             src="/avh-logo.png"
                             alt="AVH"
-                            className="w-8 h-8 object-contain translate-y-0.5 mb-1"
+                            className="w-8 h-8 object-contain mb-1"
                           />
                           <span className="font-ui text-[9.5px] font-semibold text-[#188E8C]">
                             {previewData.chart.yearCanChi}
@@ -631,11 +622,11 @@ export function HomePage({ onOpenReport }: HomePageProps) {
             <div className="flex flex-col items-center text-center py-6">
               <div className="relative w-24 h-24 flex items-center justify-center">
                 <span className="absolute inset-0 rounded-full border border-[#35BDBB]/35 animate-ring-expand" />
-                <div className="w-20 h-20 rounded-full bg-[#FDFBF6] border border-[#188E8C]/30 shadow-md flex items-center justify-center p-3.5 animate-pulse-soft overflow-hidden">
+                <div className="w-20 h-20 rounded-full bg-[radial-gradient(circle_at_35%_28%,#FFFFFF_0%,#F4ECDC_100%)] border border-[#188E8C]/35 ring-1 ring-[#B68942]/25 ring-offset-2 ring-offset-[#F7F2E7] shadow-md flex items-center justify-center animate-pulse-soft">
                   <img
                     src="/avh-logo.png"
                     alt="AVH"
-                    className="w-full h-full object-contain scale-[1.22] translate-y-[20%]"
+                    className="w-11 h-11 object-contain"
                   />
                 </div>
               </div>

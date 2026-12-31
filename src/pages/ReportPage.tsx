@@ -284,16 +284,65 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
           {/* Calm Hero Directly on Parchment */}
           <section className="pt-4 pb-8">
             <div className="flex items-center gap-6 sm:gap-8">
-              {/* Circular AVH Medallion */}
+              {/* Circular AVH Ngọc Bích Thiên Ấn Medallion */}
               <div className="flex flex-col items-center shrink-0">
-                <div className="w-[116px] h-[116px] sm:w-[132px] sm:h-[132px] rounded-full bg-[radial-gradient(circle_at_35%_30%,#FDFBF6_0%,#EFE6D4_100%)] border border-[#188E8C]/35 shadow-[0_10px_28px_-16px_rgba(24,142,140,0.45)] flex items-center justify-center p-5 overflow-hidden">
-                  <img
-                    src="/avh-logo.png"
-                    alt="Tử Vi AVH"
-                    className="w-full h-full object-contain scale-[1.18] translate-y-[18%]"
-                  />
+                <div className="relative w-[128px] h-[128px] sm:w-[138px] sm:h-[138px] flex items-center justify-center">
+                  {/* Delicate gold dashed outer compass ring + 12 fine ticks */}
+                  <svg
+                    viewBox="0 0 140 140"
+                    className="absolute inset-0 w-full h-full pointer-events-none"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="70"
+                      cy="70"
+                      r="66"
+                      fill="none"
+                      stroke="#B68942"
+                      strokeWidth="0.9"
+                      strokeOpacity="0.45"
+                      strokeDasharray="2.5 3.5"
+                    />
+                    <circle
+                      cx="70"
+                      cy="70"
+                      r="59"
+                      fill="none"
+                      stroke="#188E8C"
+                      strokeWidth="0.8"
+                      strokeOpacity="0.42"
+                    />
+                    {Array.from({ length: 12 }).map((_, i) => {
+                      const a = (i * 30 * Math.PI) / 180;
+                      const x1 = 70 + Math.cos(a) * 60;
+                      const y1 = 70 + Math.sin(a) * 60;
+                      const x2 = 70 + Math.cos(a) * 64.5;
+                      const y2 = 70 + Math.sin(a) * 64.5;
+                      return (
+                        <line
+                          key={i}
+                          x1={x1}
+                          y1={y1}
+                          x2={x2}
+                          y2={y2}
+                          stroke="#B68942"
+                          strokeWidth="0.9"
+                          strokeOpacity="0.52"
+                        />
+                      );
+                    })}
+                  </svg>
+
+                  {/* Soft warm ivory inner medallion with crisp teal emblem */}
+                  <div className="w-[104px] h-[104px] sm:w-[112px] sm:h-[112px] rounded-full bg-[radial-gradient(circle_at_35%_28%,#FFFFFF_0%,#F4ECDC_100%)] border border-[#188E8C]/35 shadow-[inset_0_2px_10px_rgba(116,98,76,0.08),0_10px_28px_-14px_rgba(24,142,140,0.42)] flex items-center justify-center">
+                    <img
+                      src="/avh-logo.png"
+                      alt="Tử Vi AVH"
+                      className="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-[0_3px_10px_rgba(24,142,140,0.22)]"
+                    />
+                  </div>
                 </div>
-                <span className="mt-2 font-ui text-[10.5px] font-medium text-[#7B7065]">
+                <span className="mt-2 px-2.5 py-0.5 rounded-full bg-[#F5EEE0]/90 border border-[#74624C]/18 font-ui text-[10.5px] font-medium text-[#5C5249]">
                   {chart.yearCanChi} · {chart.genderLabel}
                 </span>
               </div>
@@ -595,13 +644,11 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
 
           {/* Quiet Closing Footer */}
           <footer className="mt-14 pt-8 border-t border-[#74624C]/18 text-center space-y-2">
-            <div className="w-10 h-10 mx-auto rounded-full overflow-hidden flex items-center justify-center">
-              <img
-                src="/avh-logo.png"
-                alt="Tử Vi AVH"
-                className="w-full h-full object-contain scale-[1.25] translate-y-[20%] opacity-90"
-              />
-            </div>
+            <img
+              src="/avh-logo.png"
+              alt="Tử Vi AVH"
+              className="w-8 h-8 object-contain mx-auto opacity-90"
+            />
             <div className="font-display italic font-semibold text-[#221E1C]">
               Tử Vi <span className="text-[#188E8C]">AVH</span>
             </div>
