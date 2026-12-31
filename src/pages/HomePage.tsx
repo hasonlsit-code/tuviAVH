@@ -1,3 +1,5 @@
+import './experience.css';
+import { Landscape } from './Landscape';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Compass, History, Trash2, X } from 'lucide-react';
 import { CelestialAstrolabe } from '../components/common/CelestialAstrolabe';
@@ -20,18 +22,14 @@ interface HomePageProps {
   onOpenReport: (token: string) => void;
 }
 
-type Stage =
-  | 'gender'
-  | 'date'
-  | 'hour'
-  | 'name'
-  | 'analyzing'
-  | 'reveal-best'
-  | 'reveal-caution'
-  | 'cal-love'
-  | 'cal-work'
-  | 'cal-concern'
-  | 'compiling';
+const STAGES = [
+  'gender', 'date', 'hour', 'name', 'analyzing', 'reveal-best',
+  'reveal-caution', 'cal-love', 'cal-work', 'cal-concern', 'compiling',
+] as const;
+type Stage = (typeof STAGES)[number];
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let introSeen = false;
 
 const AUTO_VIEW_YEAR = 2027;
 const VIETNAM_TZ = 7;
@@ -64,12 +62,12 @@ function daysInMonth(month: number, year: number): number {
 }
 
 export function HomePage({ onOpenReport }: HomePageProps) {
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() => !introSeen && !reducedMotion());
   const [splashFading, setSplashFading] = useState(false);
 
   const [stage, setStage] = useState<Stage>('gender');
   const [isLeaving, setIsLeaving] = useState(false);
-  const [enterKey, setEnterKey] = useState(0);
+  const [direction, setDirection] = useState<'forward' | 'back'>('forward');
 
   const [gender, setGender] = useState<Gender>('male');
   const [day, setDay] = useState(15);
@@ -83,23 +81,24 @@ export function HomePage({ onOpenReport }: HomePageProps) {
     concern: 'career',
   });
 
-  const [analyzeTick, setAnalyzeTick] = useState(0);
-  const [compileTick, setCompileTick] = useState(0);
+  const [tick, setTick] = useState(0);
   const [khaoThoiOpen, setKhaoThoiOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<SavedReportEntry[]>(() => loadReportHistory());
 
   const transitionTimerRef = useRef<number | null>(null);
 
-  // Initial AVH logo entrance splash -> smooth dissolve straight into "Giới tính của bạn là?"
+  // Only show the introduction once per page load.
   useEffect(() => {
-    const t1 = window.setTimeout(() => setSplashFading(true), 1020);
-    const t2 = window.setTimeout(() => setShowSplash(false), 1460);
+    introSeen = true;
+    if (!showSplash) return;
+    const t1 = window.setTimeout(() => setSplashFading(true), 1640);
+    const t2 = window.setTimeout(() => setShowSplash(false), 2200);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
-  }, []);
+  }, [showSplash]);
 
   useEffect(() => {
     return () => {
@@ -108,15 +107,16 @@ export function HomePage({ onOpenReport }: HomePageProps) {
   }, []);
 
   const goToStage = (next: Stage) => {
-    if (isLeaving) return;
+    if (isLeaving || next === stage) return;
+    setDirection(STAGES.indexOf(next) > STAGES.indexOf(stage) ? 'forward' : 'back');
     setIsLeaving(true);
     if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
     transitionTimerRef.current = window.setTimeout(() => {
       setStage(next);
       setIsLeaving(false);
-      setEnterKey((k) => k + 1);
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }, 200);
+      setTick(0);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }, reducedMotion() ? 0 : 230);
   };
 
   // Day options adjust cleanly to selected month/year
@@ -139,9 +139,10 @@ export function HomePage({ onOpenReport }: HomePageProps) {
     return `Âm lịch: ${l.day}/${l.month}${l.leap ? ' (nhuận)' : ''}/${l.year} · ${getCanChiName(yCan, yChi)}`;
   }, [safeDay, month, year]);
 
-  // Preview chart data for analyzing/reveal steps
+  // Reuse the same chart for both previews.
+  const showPreview = stage === 'reveal-best' || stage === 'reveal-caution';
   const previewData = useMemo(() => {
-    if (!['analyzing', 'reveal-best', 'reveal-caution', 'cal-love', 'cal-work', 'cal-concern', 'compiling'].includes(stage)) {
+    if (!showPreview) {
       return null;
     }
     const input: BirthInput = {
@@ -158,52 +159,31 @@ export function HomePage({ onOpenReport }: HomePageProps) {
     const bazi = buildBaZiChart(input);
     const scores = computeChartScores(chart, bazi);
     return { chart, scores };
-  }, [stage, name, gender, safeDay, month, year, hourSlot]);
+  }, [showPreview, name, gender, safeDay, month, year, hourSlot]);
 
-  // Auto-advance analyzing animation -> reveal-best
-  useEffect(() => {
-    if (stage !== 'analyzing') return;
-    setAnalyzeTick(0);
-    const t1 = window.setTimeout(() => setAnalyzeTick(1), 380);
-    const t2 = window.setTimeout(() => setAnalyzeTick(2), 780);
-    const t3 = window.setTimeout(() => setAnalyzeTick(3), 1180);
-    const t4 = window.setTimeout(() => goToStage('reveal-best'), 1550);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-      window.clearTimeout(t4);
-    };
-  }, [stage]);
-
-  // Auto-advance compiling animation -> navigate directly to report
-  useEffect(() => {
+  const loading = stage === 'analyzing' || stage === 'compiling';
+  const duration = stage === 'analyzing' ? 2380 : 2800;
+  const finishLoading = () => {
+    if (isLeaving) return;
+    if (stage === 'analyzing') return goToStage('reveal-best');
     if (stage !== 'compiling') return;
-    setCompileTick(0);
-    const t1 = window.setTimeout(() => setCompileTick(1), 380);
-    const t2 = window.setTimeout(() => setCompileTick(2), 820);
-    const t3 = window.setTimeout(() => setCompileTick(3), 1240);
-    const t4 = window.setTimeout(() => {
-      const input: BirthInput = {
-        name: name.trim() || 'Bạn',
-        gender,
-        day: safeDay,
-        month,
-        year,
-        hourSlot,
-        viewYear: AUTO_VIEW_YEAR,
-        tzOffset: VIETNAM_TZ,
-        calibration,
-      };
-      onOpenReport(encodeBirthToken(input));
-    }, 1520);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-      window.clearTimeout(t4);
-    };
-  }, [stage, name, gender, safeDay, month, year, hourSlot, calibration, onOpenReport]);
+    setIsLeaving(true);
+    const token = encodeBirthToken({
+      name: name.trim() || 'Bạn', gender, day: safeDay, month, year, hourSlot,
+      viewYear: AUTO_VIEW_YEAR, tzOffset: VIETNAM_TZ, calibration,
+    });
+    transitionTimerRef.current = window.setTimeout(() => onOpenReport(token), reducedMotion() ? 0 : 230);
+  };
+
+  useEffect(() => {
+    if (!loading || isLeaving) return;
+    const ms = reducedMotion() ? 350 : duration;
+    const timers = [0.25, 0.52, 0.8].map((at, i) =>
+      window.setTimeout(() => setTick(i + 1), ms * at),
+    );
+    timers.push(window.setTimeout(finishLoading, ms));
+    return () => timers.forEach(window.clearTimeout);
+  }, [stage, isLeaving, loading, duration]);
 
   const handleDeleteHistory = (token: string) => {
     removeReportHistoryEntry(token);
@@ -213,15 +193,18 @@ export function HomePage({ onOpenReport }: HomePageProps) {
   const displayName = name.trim() || 'bạn';
 
   return (
-    <div className="min-h-[100dvh] parchment-grain flex flex-col relative overflow-x-clip">
-      {/* Opening AVH Logo Splash Screen */}
+    <div className="avh-home min-h-[100dvh] parchment-grain flex flex-col relative overflow-x-clip">
+      <Landscape className="home-scenery" />
       {showSplash && (
         <div
-          className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#F7F2E7] transition-all duration-500 ease-out ${
-            splashFading ? 'opacity-0 scale-[1.03] blur-sm pointer-events-none' : 'opacity-100'
+          className={`intro-curtain fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#F7F2E7] transition-opacity duration-[560ms] ease-in-out ${
+            splashFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
           aria-hidden={splashFading}
+          onClick={() => setShowSplash(false)}
         >
+          <button type="button" className="absolute inset-0 cursor-pointer" aria-label="Bỏ qua giới thiệu" />
+          <Landscape className="intro-scenery" />
           <div className="relative flex items-center justify-center w-44 h-44 animate-splash-bloom">
             <span className="absolute inset-4 rounded-full border border-[#35BDBB]/35 animate-ring-expand" />
             <span
@@ -242,14 +225,14 @@ export function HomePage({ onOpenReport }: HomePageProps) {
           <div className="mt-5 w-24 h-[2px] rounded-full bg-[#EDE4D2] overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-[#35BDBB] via-[#188E8C] to-[#B68942]"
-              style={{ animation: 'loadingSweep 1.1s cubic-bezier(0.22, 1, 0.36, 1) both' }}
+              style={{ animation: 'loadingSweep 1.6s ease-in-out both' }}
             />
           </div>
         </div>
       )}
 
       {/* Minimal Top Bar */}
-      <header className="w-full max-w-[560px] mx-auto px-5 h-16 flex items-center justify-between">
+      <header inert={showSplash || loading} className="relative w-full max-w-[560px] mx-auto px-5 h-16 flex items-center justify-between">
         <button
           type="button"
           onClick={() => goToStage('gender')}
@@ -281,21 +264,25 @@ export function HomePage({ onOpenReport }: HomePageProps) {
       </header>
 
       {/* Main Centered Stage */}
-      <main className="flex-1 w-full max-w-[460px] mx-auto px-5 flex flex-col justify-center pb-12 pt-2">
+      <main inert={showSplash} className="relative flex-1 w-full max-w-[460px] mx-auto px-5 flex flex-col justify-center pb-12 pt-2">
         <div
-          key={enterKey}
+          key={stage}
+          data-direction={direction}
+          data-stage={stage}
+          inert={isLeaving}
+          aria-live="polite"
           className={`step-stage ${isLeaving ? 'step-stage-leaving' : 'step-stage-entering'}`}
         >
           {/* Stage 1: Gender */}
           {stage === 'gender' && (
             <div className="flex flex-col items-center text-center">
-              <CelestialAstrolabe size={164} className="mb-6" />
+              <CelestialAstrolabe size={194} className="intro-compass mb-6" />
 
               <h1 className="font-display text-[31px] sm:text-[35px] italic font-semibold leading-[1.2] text-[#221E1C]">
                 Giới tính của bạn là?
               </h1>
 
-              <div className="grid grid-cols-2 gap-3.5 w-full mt-8">
+              <div className="avh-options grid grid-cols-2 gap-3.5 w-full mt-8">
                 {(['male', 'female'] as Gender[]).map((g) => (
                   <button
                     key={g}
@@ -422,41 +409,35 @@ export function HomePage({ onOpenReport }: HomePageProps) {
             </form>
           )}
 
-          {/* Stage 5: Analyzing Animation */}
-          {stage === 'analyzing' && (
-            <div className="flex flex-col items-center text-center py-4">
-              <CelestialAstrolabe size={172} fast />
-              <h2 className="font-display text-[25px] italic font-semibold text-[#221E1C] mt-6">
-                Đang nghiên cứu lá số cho {displayName}
-              </h2>
-              <div className="mt-5 space-y-2 text-left w-full max-w-[260px] font-ui text-[12.5px]">
-                {[
-                  'An 12 cung & Chính phụ tinh',
-                  'Tính Phi Tinh Tứ Hóa năm 2027',
-                  'Đối chiếu Bát Tự Dụng Thần',
-                ].map((label, idx) => {
-                  const done = analyzeTick > idx;
-                  return (
-                    <div
-                      key={label}
-                      className={`flex items-center gap-2.5 transition-all duration-300 ${
-                        done ? 'text-[#106463] opacity-100' : 'text-[#9C9082] opacity-60'
-                      }`}
-                    >
-                      <span
-                        className={`w-4 h-4 rounded-full flex items-center justify-center border text-[10px] transition-colors ${
-                          done
-                            ? 'bg-[#188E8C] border-[#188E8C] text-white'
-                            : 'border-[#74624C]/30'
-                        }`}
-                      >
-                        {done && <Check className="w-2.5 h-2.5" />}
-                      </span>
-                      <span>{label}</span>
-                    </div>
-                  );
-                })}
+          {loading && (
+            <div className="avh-loading" style={{ '--duration': duration + 'ms' } as React.CSSProperties}>
+              <div className="loading-orbit">
+                <CelestialAstrolabe size={176} fast />
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  <circle cx="100" cy="100" r="97" fill="none" stroke="#cfa25b" strokeWidth="1.6" pathLength="1" />
+                </svg>
               </div>
+              <h2 className="font-display">
+                {stage === 'analyzing' ? 'Đang lập lá số cho ' + displayName : 'Đang hoàn thiện bản luận ' + AUTO_VIEW_YEAR}
+              </h2>
+              <ol className="font-ui">
+                {(stage === 'analyzing' ? [
+                  'An sao vào 12 cung',
+                  'Tính Phi Tinh Tứ Hóa năm ' + AUTO_VIEW_YEAR,
+                  'Đối chiếu Bát Tự và Dụng Thần',
+                ] : [
+                  'Tổng hợp lá số 12 cung',
+                  'Luận vận hạn năm Đinh Mùi ' + AUTO_VIEW_YEAR,
+                  'Sắp xếp 13 chương luận giải',
+                ]).map((label, i) => (
+                  <li key={label} data-state={tick > i ? 'done' : tick === i ? 'now' : 'next'}>
+                    <span>{tick > i && <Check size={12} />}</span>{label}
+                  </li>
+                ))}
+              </ol>
+              <button type="button" className="skip-wait font-ui" onClick={finishLoading}>
+                {stage === 'analyzing' ? 'Xem ngay' : 'Mở bản luận'} <ArrowRight size={14} />
+              </button>
             </div>
           )}
 
@@ -483,7 +464,7 @@ export function HomePage({ onOpenReport }: HomePageProps) {
               </p>
 
               {/* Minimal parchment 4x4 grid */}
-              <div className="w-full max-w-[300px] mt-6 grid grid-cols-4 gap-1 bg-[#E5D8C1]/80 p-1.5 rounded-2xl border border-[#74624C]/18">
+              <div className="teaser-grid w-full max-w-[300px] mt-6 grid grid-cols-4 gap-1 bg-[#E5D8C1]/80 p-1.5 rounded-2xl border border-[#74624C]/18">
                 {GRID_CHI_ORDER.map((chiIdx) => {
                   if (chiIdx < 0) {
                     if (chiIdx === -1) {
@@ -617,53 +598,12 @@ export function HomePage({ onOpenReport }: HomePageProps) {
             />
           )}
 
-          {/* Stage 8: Compiling -> Smoothly enters the Report Page */}
-          {stage === 'compiling' && (
-            <div className="flex flex-col items-center text-center py-6">
-              <div className="relative w-24 h-24 flex items-center justify-center">
-                <span className="absolute inset-0 rounded-full border border-[#35BDBB]/35 animate-ring-expand" />
-                <div className="w-20 h-20 rounded-full bg-[radial-gradient(circle_at_35%_28%,#FFFFFF_0%,#F4ECDC_100%)] border border-[#188E8C]/35 ring-1 ring-[#B68942]/25 ring-offset-2 ring-offset-[#F7F2E7] shadow-md flex items-center justify-center animate-pulse-soft">
-                  <img
-                    src="/avh-logo.png"
-                    alt="AVH"
-                    className="w-11 h-11 object-contain"
-                  />
-                </div>
-              </div>
-              <h2 className="font-display text-[25px] italic font-semibold text-[#221E1C] mt-6">
-                Đang hoàn thiện bản luận 2027
-              </h2>
-              <div className="mt-4 w-48 h-[2.5px] rounded-full bg-[#EDE4D2] overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-[#35BDBB] via-[#188E8C] to-[#B68942]"
-                  style={{ animation: 'loadingSweep 1.35s cubic-bezier(0.22, 1, 0.36, 1) both' }}
-                />
-              </div>
-              <div className="mt-5 space-y-1.5 font-ui text-[12px] text-[#7B7065]">
-                {[
-                  'Tổng hợp lá số 12 cung',
-                  'Luận vận hạn năm Đinh Mùi 2027',
-                  'Mở sẵn trọn bộ 13 chương',
-                ].map((label, idx) => (
-                  <div
-                    key={label}
-                    className={`transition-all duration-300 ${
-                      compileTick >= idx ? 'opacity-100 text-[#106463]' : 'opacity-35'
-                    }`}
-                  >
-                    {compileTick > idx ? '✓ ' : ''}
-                    {label}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </main>
 
       {/* Whisper-quiet Footer */}
-      <footer className="py-5 text-center px-4">
-        <p className="font-ui text-[11px] tracking-wide text-[#9C9082]">
+      <footer className="relative py-5 text-center px-4">
+        <p className="font-ui text-[11px] tracking-wide text-[#615b50]">
           Tử Vi AVH · tuviAVH.pages.dev
         </p>
       </footer>
@@ -826,7 +766,7 @@ function CalibrationStep({
         {question}
       </h2>
 
-      <div className="w-full max-w-[360px] mt-7 space-y-2.5">
+      <div className="avh-options w-full max-w-[360px] mt-7 space-y-2.5">
         {options.map((opt) => {
           const active = value === opt.v;
           return (

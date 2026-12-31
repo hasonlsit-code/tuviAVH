@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  ArrowDown,
+  Sparkles,
   Award,
   Check,
   Eye,
@@ -14,7 +17,9 @@ import { FortuneCurveChart } from '../components/charts/FortuneCurveChart';
 import { PalaceRadarChart } from '../components/charts/PalaceRadarChart';
 import { LaSoModal } from '../components/chart/LaSoModal';
 import { GlossaryModal, RichText } from '../components/common/GlossaryModal';
-import { ScrollReveal } from '../components/common/ScrollReveal';
+import { ReadingGuide } from './ReadingGuide';
+import { Landscape } from './Landscape';
+import './experience.css';
 import { AskDrawer } from '../components/report/AskDrawer';
 import { BaZiPanel } from '../components/report/BaZiPanel';
 import {
@@ -84,28 +89,14 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
   const { chart, bazi, formations, scores, chapters } = report;
 
   return (
-    <div className="min-h-screen parchment-grain pb-24">
-      {/* Minimal Centered Sticky Header */}
-      <header className="no-print sticky top-0 z-30 bg-[#F7F2E7]/90 backdrop-blur-md">
-        <div className="max-w-[660px] mx-auto px-4 h-14 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onBackHome}
-            aria-label="Quay lại"
-            className="p-2 -ml-2 rounded-full hover:bg-[#EDE4D2]/80 text-[#3B332D] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-
-          <span className="font-display text-[19px] italic font-semibold text-[#221E1C] truncate px-2">
-            {chart.input.name}
-          </span>
-
-          <div className="relative">
+    <div className="avh-report parchment-grain">
+      <div className="reader">
+        <ReadingGuide chapters={chapters} year={viewYear} onBack={onBackHome} actions={
+          <div className="relative" onKeyDown={e => { if (e.key === 'Escape') setMenuOpen(false); }}>
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Tùy chọn lá số"
+              aria-label="Tùy chọn lá số" aria-expanded={menuOpen}
               className="p-2 -mr-2 rounded-full hover:bg-[#EDE4D2]/80 text-[#3B332D] transition-colors cursor-pointer"
             >
               <MoreVertical className="w-5 h-5" />
@@ -164,368 +155,224 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
               </>
             )}
           </div>
-        </div>
-      </header>
-
-      {/* Main Manuscript Flow */}
-      <div className="max-w-[1100px] mx-auto px-4 pt-3 xl:grid xl:grid-cols-[200px_1fr] xl:gap-10 xl:items-start">
-        {/* Subtle Sticky TOC Rail on Extra-Wide Screens */}
-        <aside className="no-print hidden xl:block sticky top-20 pt-2">
-          <div className="font-ui text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8A7E72] mb-3 px-2">
-            — Mục lục
-          </div>
-          <nav className="space-y-0.5">
-            {chapters.map((ch) => (
-              <a
-                key={ch.id}
-                href={`#${ch.id}`}
-                className="flex items-baseline gap-2 px-2 py-1.5 rounded-lg hover:bg-[#EDE4D2]/60 transition-colors group"
-              >
-                <span className="font-num text-[13px] font-semibold text-[#9C9082] group-hover:text-[#188E8C]">
-                  {ch.number}
-                </span>
-                <span className="font-ui text-[11.5px] text-[#5C5249] group-hover:text-[#106463] leading-snug">
-                  {ch.tocTitle}
-                </span>
-              </a>
-            ))}
-          </nav>
-        </aside>
-
-        {/* Central Parchment Scroll Column */}
-        <main className="w-full max-w-[540px] mx-auto step-stage-entering">
-          {/* Calm Hero Directly on Parchment */}
-          <section className="pt-4 pb-8">
-            <div className="flex items-center gap-6 sm:gap-8">
-              {/* Circular AVH Ngọc Bích Thiên Ấn Medallion */}
-              <div className="flex flex-col items-center shrink-0">
-                <div className="relative w-[128px] h-[128px] sm:w-[138px] sm:h-[138px] flex items-center justify-center">
-                  {/* Delicate gold dashed outer compass ring + 12 fine ticks */}
-                  <svg
-                    viewBox="0 0 140 140"
-                    className="absolute inset-0 w-full h-full pointer-events-none"
-                    aria-hidden="true"
+        } />
+        <main id="ban-luan" className="reading-column">
+          <section className="overview">
+            <div className="report-cover">
+              <Landscape />
+              <div className="cover-heading">
+                <p className="eyebrow">Lá số tử vi</p>
+                <h1>{chart.input.name}</h1>
+                <p className="cover-year">{chart.yearCanChi} <span>·</span> {chart.genderLabel}</p>
+                <button type="button" className="open-chart no-print" onClick={() => openPalaceInModal(chart.menhPos)}>
+                  <Eye size={16}/> Xem lá số
+                </button>
+              </div>
+            </div>
+            <dl className="identity">
+              <div><dt>Bản mệnh</dt><dd>{chart.napAm}</dd></div>
+              <div><dt>Cục</dt><dd>{chart.cucName}</dd></div>
+              <div><dt>Thân cư</dt><dd>{chart.thanPalaceName.toLocaleLowerCase('vi')}</dd></div>
+              <div><dt>Dụng thần</dt><dd>{bazi.dungThan.join(' / ')}</dd></div>
+            </dl>
+            <div className="life-stages">
+              {scores.lifeStages.map((st, index) => {
+                const barColor =
+                  st.score >= 70
+                    ? '#188E8C'
+                    : st.score >= 52
+                      ? '#5C5249'
+                      : '#A6342F';
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setStageModal(st)}
+                    className="life-item group"
                   >
-                    <circle
-                      cx="70"
-                      cy="70"
-                      r="66"
-                      fill="none"
-                      stroke="#B68942"
-                      strokeWidth="0.9"
-                      strokeOpacity="0.45"
-                      strokeDasharray="2.5 3.5"
-                    />
-                    <circle
-                      cx="70"
-                      cy="70"
-                      r="59"
-                      fill="none"
-                      stroke="#188E8C"
-                      strokeWidth="0.8"
-                      strokeOpacity="0.42"
-                    />
-                    {Array.from({ length: 12 }).map((_, i) => {
-                      const a = (i * 30 * Math.PI) / 180;
-                      const x1 = 70 + Math.cos(a) * 60;
-                      const y1 = 70 + Math.sin(a) * 60;
-                      const x2 = 70 + Math.cos(a) * 64.5;
-                      const y2 = 70 + Math.sin(a) * 64.5;
-                      return (
-                        <line
-                          key={i}
-                          x1={x1}
-                          y1={y1}
-                          x2={x2}
-                          y2={y2}
-                          stroke="#B68942"
-                          strokeWidth="0.9"
-                          strokeOpacity="0.52"
-                        />
-                      );
-                    })}
-                  </svg>
-
-                  {/* Soft warm ivory inner medallion with crisp teal emblem */}
-                  <div className="w-[104px] h-[104px] sm:w-[112px] sm:h-[112px] rounded-full bg-[radial-gradient(circle_at_35%_28%,#FFFFFF_0%,#F4ECDC_100%)] border border-[#188E8C]/35 shadow-[inset_0_2px_10px_rgba(116,98,76,0.08),0_10px_28px_-14px_rgba(24,142,140,0.42)] flex items-center justify-center">
-                    <img
-                      src="/avh-logo.png"
-                      alt="Tử Vi AVH"
-                      className="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-[0_3px_10px_rgba(24,142,140,0.22)]"
-                    />
+                    <div className="stage-pair">
+                      <span className="font-display text-[15px] font-semibold text-[#221E1C] underline decoration-dotted decoration-[#8A7E72]/70 underline-offset-4 group-hover:text-[#188E8C] transition-colors">
+                        {st.label}
+                      </span>
+                      <span className="font-ui text-[10.5px] font-medium text-[#7B7065]">
+                        {st.rating}
+                      </span>
+                    </div>
+                    <div className="h-[3.5px] rounded-full bg-[#DFD3BE] overflow-hidden">
+                      <div
+                        className="life-bar h-full rounded-full"
+                        style={{ width: `${st.score}%`, backgroundColor: barColor, animationDelay: (350 + index * 110) + 'ms' }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="year-curve">
+              <div className="curve-heading">
+                <h2>Vận hạn 10 năm</h2>
+                <div className="year-switch font-ui">
+                  <button type="button" className="no-print" aria-label="Năm trước"
+                    disabled={viewYear <= scores.yearCurve[0].year} onClick={() => setViewYear(viewYear - 1)}>
+                    <ChevronLeft size={16}/>
+                  </button>
+                  <span key={viewYear} aria-live="polite">{viewYear}</span>
+                  <button type="button" className="no-print" aria-label="Năm sau"
+                    disabled={viewYear >= scores.yearCurve[scores.yearCurve.length-1].year}
+                    onClick={() => setViewYear(viewYear + 1)}>
+                    <ChevronRight size={16}/>
+                  </button>
+                </div>
+              </div>
+              <FortuneCurveChart points={scores.yearCurve} selectedYear={viewYear} onSelectYear={setViewYear}/>
+            </div>
+            <a href={'#' + chapters[0].id} className="read-next no-print">Đọc luận giải <ArrowDown size={15}/></a>
+          </section>
+          <div className="chapters">
+            {chapters.map(ch => (
+              <section key={ch.id} id={ch.id} data-group={ch.group} className="chapter">
+                <div className="chapter-intro">
+                  <span className="chapter-number" aria-hidden="true">{ch.number}</span>
+                  <div>
+                    <p className="eyebrow">
+                      {ch.group === 'annual' ? 'Vận hạn ' + chart.viewYear : 'Luận giải cuộc đời'}
+                    </p>
+                    <h2><span className="sr-only">Chương {ch.number}. </span>{ch.title}</h2>
+                    <p className="chapter-subtitle">{ch.subtitle}</p>
                   </div>
                 </div>
-                <span className="mt-2 px-2.5 py-0.5 rounded-full bg-[#F5EEE0]/90 border border-[#74624C]/18 font-ui text-[10.5px] font-medium text-[#5C5249]">
-                  {chart.yearCanChi} · {chart.genderLabel}
-                </span>
-              </div>
-
-              {/* 3 Clickable Tam Vận Progress Bars */}
-              <div className="flex-1 space-y-4">
-                {scores.lifeStages.map((st) => {
-                  const barColor =
-                    st.score >= 70
-                      ? '#188E8C'
-                      : st.score >= 52
-                        ? '#5C5249'
-                        : '#A6342F';
-                  return (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setStageModal(st)}
-                      className="w-full text-left group cursor-pointer"
-                    >
-                      <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                        <span className="font-display text-[15px] font-semibold text-[#221E1C] underline decoration-dotted decoration-[#8A7E72]/70 underline-offset-4 group-hover:text-[#188E8C] transition-colors">
-                          {st.label}
+                {/* Chapter 01 Visualizations */}
+                {ch.number === '01' && (
+                  <div className="space-y-4">
+                    <div className="manuscript-card radar-panel rounded-2xl p-5">
+                      <div className="text-center mb-2">
+                        <span className="font-ui text-[10px] font-semibold uppercase tracking-[0.18em] text-[#188E8C]">
+                          Đánh giá 12 cung
                         </span>
-                        <span className="font-ui text-[10.5px] font-medium text-[#7B7065]">
-                          {st.rating}
-                        </span>
+                        <h3 className="font-display text-xl italic font-semibold text-[#221E1C]">
+                          Mức độ nổi trội trên lá số
+                        </h3>
                       </div>
-                      <div className="h-[3.5px] rounded-full bg-[#DFD3BE] overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-700"
-                          style={{ width: `${st.score}%`, backgroundColor: barColor }}
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Quiet Identity Whisper Line */}
-            <p className="mt-5 text-center font-ui text-[11.5px] text-[#7B7065] leading-relaxed">
-              {chart.napAm} · {chart.cucName} · Thân cư{' '}
-              <strong className="text-[#106463] font-semibold">{chart.thanPalaceName}</strong> ·{' '}
-              <span className="whitespace-nowrap">
-                Dụng Thần <strong className="text-[#221E1C] font-semibold">{bazi.dungThan.join('/')}</strong>
-              </span>
-            </p>
-
-            {/* 10-Year Fortune Curve floating directly on parchment */}
-            <div className="mt-8">
-              <FortuneCurveChart
-                points={scores.yearCurve}
-                selectedYear={viewYear}
-                onSelectYear={(yr) => setViewYear(yr)}
-              />
-            </div>
-
-            {/* Understated Xem lá số Trigger */}
-            <div className="no-print mt-5 flex justify-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setLaSoFocusPalace(chart.menhPos);
-                  setLaSoOpen(true);
-                }}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-full border border-[#188E8C]/35 bg-[#FDFBF6]/80 hover:bg-[#E6F6F5] text-[#106463] font-ui text-[12.5px] font-semibold transition-colors cursor-pointer"
-              >
-                <Eye className="w-4 h-4 text-[#188E8C]" /> Xem lá số
-              </button>
-            </div>
-          </section>
-
-          {/* Clean Hairline MỤC LỤC */}
-          <section className="no-print pt-2 pb-8">
-            <div className="font-ui text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#8A7E72] mb-3">
-              — Mục lục
-            </div>
-            <div className="divide-y divide-[#74624C]/16 border-b border-[#74624C]/16">
-              {chapters.map((ch) => (
-                <a
-                  key={ch.id}
-                  href={`#${ch.id}`}
-                  className="flex items-baseline justify-between gap-3 py-3.5 group transition-colors"
-                >
-                  <div className="flex items-baseline gap-4 min-w-0">
-                    <span className="font-num text-[17px] font-medium text-[#9C9082] group-hover:text-[#188E8C] w-5 shrink-0 transition-colors">
-                      {ch.number}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="font-display text-[18px] font-semibold text-[#221E1C] group-hover:text-[#106463] leading-snug transition-colors">
-                        {ch.tocTitle}
-                      </div>
-                      <div className="font-ui text-[11.5px] text-[#8A7E72] truncate">
-                        {ch.tocSubtitle}
+                      <PalaceRadarChart
+                        chart={chart}
+                        scores={scores}
+                        onSelectPalace={openPalaceInModal}
+                      />
+                      <div className="grid grid-cols-3 gap-2 mt-4">
+                        {scores.topThree.map((p, idx) => (
+                          <button
+                            key={p.palaceIndex}
+                            type="button"
+                            onClick={() => openPalaceInModal(p.palaceIndex)}
+                            className="p-2.5 rounded-xl bg-[#F5EEE0]/85 border border-[#74624C]/16 hover:border-[#188E8C]/50 text-center transition-colors cursor-pointer"
+                          >
+                            <div className="font-ui text-[9.5px] font-semibold text-[#B68942] uppercase">
+                              ★ Hạng {idx + 1}
+                            </div>
+                            <div className="font-display text-[15px] font-semibold text-[#221E1C] mt-0.5">
+                              {p.name}
+                            </div>
+                            <div className="font-ui text-[10.5px] text-[#106463] font-medium">
+                              Top {p.percentile}%
+                            </div>
+                          </button>
+                        ))}
                       </div>
                     </div>
-                  </div>
-                  <span className="text-[#9C9082] group-hover:text-[#188E8C] group-hover:translate-x-0.5 transition-all text-sm shrink-0">
-                    →
-                  </span>
-                </a>
-              ))}
-            </div>
-          </section>
 
-          {/* Continuous Scroll-Down 13 Chapters with Blur-to-Crisp Reveal */}
-          <div className="space-y-12 pt-4">
-            {chapters.map((ch) => {
-              const subs = ch.subsections;
+                    <BaZiPanel bazi={bazi} />
 
-              return (
-                <ScrollReveal key={ch.id}>
-                  <section id={ch.id} className="scroll-mt-20 space-y-4">
-                    <div className="pb-2 border-b border-[#74624C]/20">
-                      <div className="flex items-center gap-2 font-ui text-[10px] font-semibold uppercase tracking-[0.2em]">
-                        <span
-                          className={
-                            ch.group === 'annual' ? 'text-[#A6342F]' : 'text-[#188E8C]'
-                          }
-                        >
-                          {ch.group === 'annual'
-                            ? `Vận hạn ${chart.viewYear}`
-                            : `Chương ${ch.number}`}
-                        </span>
-                      </div>
-                      <h2 className="font-display text-[26px] sm:text-[29px] italic font-semibold text-[#221E1C] mt-0.5 leading-tight">
-                        {ch.title}
-                      </h2>
-                      <p className="font-ui text-[11.5px] text-[#7B7065] mt-1">{ch.subtitle}</p>
-                    </div>
-
-                    {/* Chapter 01 Visualizations */}
-                    {ch.number === '01' && (
-                      <div className="space-y-4">
-                        <div className="manuscript-card rounded-2xl p-5">
-                          <div className="text-center mb-2">
-                            <span className="font-ui text-[10px] font-semibold uppercase tracking-[0.18em] text-[#188E8C]">
-                              Đánh giá 12 cung
-                            </span>
-                            <h3 className="font-display text-xl italic font-semibold text-[#221E1C]">
-                              Mức độ nổi trội trên lá số
-                            </h3>
-                          </div>
-                          <PalaceRadarChart
-                            chart={chart}
-                            scores={scores}
-                            onSelectPalace={openPalaceInModal}
-                          />
-                          <div className="grid grid-cols-3 gap-2 mt-4">
-                            {scores.topThree.map((p, idx) => (
-                              <button
-                                key={p.palaceIndex}
-                                type="button"
-                                onClick={() => openPalaceInModal(p.palaceIndex)}
-                                className="p-2.5 rounded-xl bg-[#F5EEE0]/85 border border-[#74624C]/16 hover:border-[#188E8C]/50 text-center transition-colors cursor-pointer"
-                              >
-                                <div className="font-ui text-[9.5px] font-semibold text-[#B68942] uppercase">
-                                  ★ Hạng {idx + 1}
-                                </div>
-                                <div className="font-display text-[15px] font-semibold text-[#221E1C] mt-0.5">
-                                  {p.name}
-                                </div>
-                                <div className="font-ui text-[10.5px] text-[#106463] font-medium">
-                                  Top {p.percentile}%
-                                </div>
-                              </button>
-                            ))}
-                          </div>
+                    {formations.length > 0 && (
+                      <div className="manuscript-card rounded-2xl p-5">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Award className="w-4 h-4 text-[#B68942]" />
+                          <h3 className="font-display text-xl italic font-semibold text-[#221E1C]">
+                            Cách cục nổi bật ({formations.length})
+                          </h3>
                         </div>
-
-                        <BaZiPanel bazi={bazi} />
-
-                        {formations.length > 0 && (
-                          <div className="manuscript-card rounded-2xl p-5">
-                            <div className="flex items-center gap-2 mb-3">
-                              <Award className="w-4 h-4 text-[#B68942]" />
-                              <h3 className="font-display text-xl italic font-semibold text-[#221E1C]">
-                                Cách cục nổi bật ({formations.length})
-                              </h3>
-                            </div>
-                            <div className="space-y-2.5">
-                              {formations.map((f) => {
-                                const badgeStyle =
-                                  f.polarity === 'auspicious'
-                                    ? 'bg-[#E6F6F5] text-[#106463] border-[#188E8C]/30'
-                                    : f.polarity === 'caution'
-                                      ? 'bg-[#F9EBE9] text-[#A6342F] border-[#A6342F]/30'
-                                      : 'bg-[#FAF2E2] text-[#8C621B] border-[#B68942]/30';
-                                return (
-                                  <div
-                                    key={f.id}
-                                    className="p-3.5 rounded-xl bg-[#F7F2E7]/75 border border-[#74624C]/14"
+                        <div className="space-y-2.5">
+                          {formations.map((f) => {
+                            const badgeStyle =
+                              f.polarity === 'auspicious'
+                                ? 'bg-[#E6F6F5] text-[#106463] border-[#188E8C]/30'
+                                : f.polarity === 'caution'
+                                  ? 'bg-[#F9EBE9] text-[#A6342F] border-[#A6342F]/30'
+                                  : 'bg-[#FAF2E2] text-[#8C621B] border-[#B68942]/30';
+                            return (
+                              <div
+                                key={f.id}
+                                className="p-3.5 rounded-xl bg-[#F7F2E7]/75 border border-[#74624C]/14"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                  <span className="font-display text-[16.5px] font-semibold text-[#221E1C]">
+                                    {f.name}
+                                  </span>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full font-ui text-[9.5px] font-semibold border ${badgeStyle}`}
                                   >
-                                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                                      <span className="font-display text-[16.5px] font-semibold text-[#221E1C]">
-                                        {f.name}
-                                      </span>
-                                      <span
-                                        className={`px-2 py-0.5 rounded-full font-ui text-[9.5px] font-semibold border ${badgeStyle}`}
-                                      >
-                                        {f.polarity === 'auspicious'
-                                          ? 'Cát cách'
-                                          : f.polarity === 'caution'
-                                            ? 'Lưu ý'
-                                            : 'Rèn luyện'}
-                                      </span>
-                                    </div>
-                                    <p className="font-body text-[13.5px] leading-relaxed text-[#453D36]">
-                                      {f.description}
-                                    </p>
-                                    <p className="font-ui text-[11.5px] text-[#106463] mt-1.5">
-                                      <strong>Gợi ý:</strong> {f.advice}
-                                    </p>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
+                                    {f.polarity === 'auspicious'
+                                      ? 'Cát cách'
+                                      : f.polarity === 'caution'
+                                        ? 'Lưu ý'
+                                        : 'Rèn luyện'}
+                                  </span>
+                                </div>
+                                <p className="font-body text-[13.5px] leading-relaxed text-[#453D36]">
+                                  {f.description}
+                                </p>
+                                <p className="font-ui text-[11.5px] text-[#106463] mt-1.5">
+                                  <strong>Gợi ý:</strong> {f.advice}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
+                  </div>
+                )}
 
-                    {/* Subsection Cards */}
-                    <div className="space-y-3.5">
-                      {subs.map((sub) => (
-                        <article
-                          key={sub.id}
-                          className={`rounded-2xl p-5 border ${
-                            sub.isAdvice
-                              ? 'bg-[#E6F6F5]/55 border-[#188E8C]/25'
-                              : 'manuscript-card'
-                          }`}
-                        >
-                          <h3 className="font-display text-[19.5px] font-semibold text-[#221E1C] leading-snug">
-                            {sub.title}
-                          </h3>
-                          <p className="font-ui text-[11px] text-[#8A7E72] mt-0.5 mb-3">
-                            <RichText text={sub.basis} onSelectTerm={setGlossaryTerm} />
+                {/* Subsection Cards */}
+                <div className="space-y-3.5">
+                  {ch.subsections.map((sub) => (
+                    <article
+                      key={sub.id}
+                      className={sub.isAdvice ? 'reading-note' : 'reading-text'}
+                    >
+                      <h3>
+                        {sub.isAdvice && <Sparkles size={18} aria-hidden="true" />}
+                        {sub.title}
+                      </h3>
+                      <p className="reading-basis">
+                        <RichText text={sub.basis} onSelectTerm={setGlossaryTerm} />
+                      </p>
+                      <div className="reading-body space-y-3">
+                        {sub.paragraphs.map((para, pi) => (
+                          <p key={pi}>
+                            <RichText text={para} onSelectTerm={setGlossaryTerm} />
                           </p>
-                          <div className="space-y-3 font-body text-[15px] leading-[1.78] text-[#2F2924]">
-                            {sub.paragraphs.map((para, pi) => (
-                              <p key={pi}>
-                                <RichText text={para} onSelectTerm={setGlossaryTerm} />
-                              </p>
-                            ))}
-                          </div>
-                          {sub.bullets && sub.bullets.length > 0 && (
-                            <ul className="mt-3 space-y-1.5 font-body text-[14.5px] leading-relaxed text-[#2F2924]">
-                              {sub.bullets.map((b, bi) => (
-                                <li key={bi} className="flex items-start gap-2">
-                                  <span className="text-[#188E8C] font-bold mt-0.5">•</span>
-                                  <span>
-                                    <RichText text={b} onSelectTerm={setGlossaryTerm} />
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </article>
-                      ))}
-                    </div>
-                  </section>
-                </ScrollReveal>
-              );
-            })}
+                        ))}
+                      </div>
+                      {sub.bullets && sub.bullets.length > 0 && (
+                        <ul className="mt-3 space-y-1.5 font-body text-[14.5px] leading-relaxed text-[#2F2924]">
+                          {sub.bullets.map((b, bi) => (
+                            <li key={bi} className="flex items-start gap-2">
+                              <span className="text-[#188E8C] font-bold mt-0.5">•</span>
+                              <span>
+                                <RichText text={b} onSelectTerm={setGlossaryTerm} />
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ))}
           </div>
 
-          {/* Quiet Closing Footer */}
-          <footer className="mt-14 pt-8 border-t border-[#74624C]/18 text-center space-y-2">
+          <footer className="reading-end mt-14 pt-8 border-t border-[#74624C]/18 text-center space-y-2">
             <img
               src="/avh-logo.png"
               alt="Tử Vi AVH"
@@ -544,11 +391,13 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
       {/* Floating Deep Q&A Button */}
       <button
         type="button"
-        onClick={() => setAskOpen(true)}
-        className="no-print fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-[#188E8C] text-white shadow-xl shadow-[#188E8C]/30 hover:bg-[#106463] transition-all inline-flex items-center gap-2 font-ui text-[12.5px] font-semibold cursor-pointer"
+        onClick={() => setAskOpen(true)} aria-label="Hỏi sâu hơn"
+        className="ask-shortcut no-print fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-[#188E8C] text-white shadow-xl shadow-[#188E8C]/30 hover:bg-[#106463] transition-all inline-flex items-center gap-2 font-ui text-[12.5px] font-semibold cursor-pointer"
       >
-        <MessageSquareText className="w-4 h-4" /> Hỏi sâu hơn
+        <MessageSquareText className="w-4 h-4" /> <span>Hỏi sâu hơn</span>
       </button>
+
+      {copied && <p role="status" className="copy-notice no-print">Đã sao chép liên kết</p>}
 
       {/* Tam Vận Detail Modal */}
       {stageModal && (
