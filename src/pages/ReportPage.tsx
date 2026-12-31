@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,6 +10,7 @@ import {
   MessageSquareText,
   MoreVertical,
   Printer,
+  RotateCcw,
   Share2,
   X,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { PalaceRadarChart } from '../components/charts/PalaceRadarChart';
 import { LaSoModal } from '../components/chart/LaSoModal';
 import { GlossaryModal, RichText } from '../components/common/GlossaryModal';
 import { ReadingGuide } from './ReadingGuide';
+import { ReportStory } from './ReportStory';
 import { Landscape } from './Landscape';
 import './experience.css';
 import { AskDrawer } from '../components/report/AskDrawer';
@@ -46,6 +48,11 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(() => !window.location.hash);
+  const summaryHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!storyOpen && !window.location.hash) summaryHeading.current?.focus({ preventScroll: true });
+  }, [storyOpen]);
 
   const reportInput = useMemo(
     () => ({ ...initialInput, viewYear }),
@@ -87,6 +94,13 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
   };
 
   const { chart, bazi, formations, scores, chapters } = report;
+
+  if (storyOpen) {
+    return <ReportStory report={report} onBack={onBackHome} onFinish={() => {
+      setStoryOpen(false);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }} />;
+  }
 
   return (
     <div className="avh-report parchment-grain">
@@ -161,12 +175,20 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
             <div className="report-cover">
               <Landscape />
               <div className="cover-heading">
-                <p className="eyebrow">Lá số tử vi</p>
-                <h1>{chart.input.name}</h1>
+                <p className="eyebrow">Tổng kết lá số</p>
+                <h1 ref={summaryHeading} tabIndex={-1} className="outline-none">{chart.input.name}</h1>
                 <p className="cover-year">{chart.yearCanChi} <span>·</span> {chart.genderLabel}</p>
-                <button type="button" className="open-chart no-print" onClick={() => openPalaceInModal(chart.menhPos)}>
-                  <Eye size={16}/> Xem lá số
-                </button>
+                <div className="cover-buttons no-print">
+                  <button type="button" className="open-chart" onClick={() => openPalaceInModal(chart.menhPos)}>
+                    <Eye size={16}/> Xem lá số
+                  </button>
+                  <button type="button" className="story-replay" onClick={() => {
+                    history.replaceState(history.state, '', location.pathname + location.search);
+                    setStoryOpen(true);
+                  }}>
+                    <RotateCcw size={14}/> Xem lại câu chuyện
+                  </button>
+                </div>
               </div>
             </div>
             <dl className="identity">
