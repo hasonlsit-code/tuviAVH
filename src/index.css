@@ -1,0 +1,303 @@
+@import "tailwindcss";
+
+:root {
+  --avh-paper: #f7f2e7;
+  --avh-paper-deep: #ede4d2;
+  --avh-card: #fdfbf6;
+  --avh-card-warm: #f5eee0;
+  --avh-ink: #221e1c;
+  --avh-ink-soft: #5c5249;
+  --avh-ink-muted: #8a7e72;
+  --avh-border: rgba(116, 98, 76, 0.2);
+  --avh-border-strong: rgba(116, 98, 76, 0.34);
+  --avh-jade: #188e8c;
+  --avh-jade-bright: #35bdbb;
+  --avh-jade-soft: #e6f6f5;
+  --avh-jade-dark: #106463;
+  --avh-crimson: #a6342f;
+  --avh-crimson-soft: #f9ebe9;
+  --avh-gold: #b68942;
+  --avh-gold-soft: #faf2e2;
+  --font-display: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  --font-num: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --font-body: "Lora", Georgia, serif;
+  --font-ui: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--avh-paper);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--avh-ink);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(53, 189, 187, 0.08) 0%, transparent 48%),
+    radial-gradient(ellipse at 0% 50%, rgba(206, 188, 155, 0.24) 0%, transparent 42%),
+    radial-gradient(ellipse at 100% 50%, rgba(206, 188, 155, 0.24) 0%, transparent 42%),
+    var(--avh-paper);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle organic parchment grain overlay */
+.parchment-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+.font-num {
+  font-family: var(--font-num);
+}
+.font-body {
+  font-family: var(--font-body);
+}
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+/* Editorial card with subtle corner accent */
+.manuscript-card {
+  background: var(--avh-card);
+  border: 1px solid var(--avh-border);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 10px 30px -18px rgba(45, 34, 24, 0.16);
+}
+
+.stamp-seal {
+  font-family: var(--font-display);
+  border: 1.5px solid var(--avh-crimson);
+  color: var(--avh-crimson);
+  background: rgba(249, 235, 233, 0.72);
+  box-shadow: 0 0 0 1px rgba(166, 52, 47, 0.18) inset;
+}
+
+.glossary-term {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: rgba(24, 142, 140, 0.65);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+.glossary-term:hover {
+  color: var(--avh-jade-dark);
+  background-color: rgba(53, 189, 187, 0.12);
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spinSlowReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseSoft {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+.animate-spin-slow {
+  animation: spinSlow 64s linear infinite;
+}
+.animate-spin-slow-rev {
+  animation: spinSlowReverse 48s linear infinite;
+}
+.animate-spin-fast {
+  animation: spinSlow 10s linear infinite;
+}
+.animate-fade-up {
+  animation: fadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-pulse-soft {
+  animation: pulseSoft 3.2s ease-in-out infinite;
+}
+
+/* Splash logo bloom entrance */
+@keyframes splashBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+    filter: blur(8px);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.02);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes ringExpand {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.76);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+@keyframes blurRevealIn {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes loadingSweep {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.animate-splash-bloom {
+  animation: splashBloom 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-ring-expand {
+  animation: ringExpand 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.step-stage {
+  transition:
+    opacity 0.22s ease,
+    filter 0.22s ease,
+    transform 0.22s ease;
+}
+
+.step-stage-leaving {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(-8px) scale(0.985);
+  pointer-events: none;
+}
+
+.step-stage-entering {
+  animation: blurRevealIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.scroll-reveal {
+  opacity: 0;
+  filter: blur(5px);
+  transform: translateY(16px);
+  transition:
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.scroll-reveal.is-visible {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0);
+}
+
+/* Hide scrollbars cleanly inside WheelPicker */
+.wheel-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.wheel-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(116, 98, 76, 0.25);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(24, 142, 140, 0.45);
+}
+
+/* Print / PDF Manuscript Mode */
+@media print {
+  .parchment-grain::before,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+  .manuscript-card {
+    box-shadow: none !important;
+    border-color: #d4c9b8 !important;
+    break-inside: avoid;
+  }
+  section {
+    break-inside: avoid-page;
+  }
+  .scroll-reveal {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
