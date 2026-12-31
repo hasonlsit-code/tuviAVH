@@ -4,12 +4,10 @@ import {
   Award,
   Check,
   Eye,
-  Loader2,
   MessageSquareText,
   MoreVertical,
   Printer,
   Share2,
-  Wand2,
   X,
 } from 'lucide-react';
 import { FortuneCurveChart } from '../components/charts/FortuneCurveChart';
@@ -25,8 +23,7 @@ import {
   SAMPLE_INPUT,
   saveReportHistoryEntry,
 } from '../lib/astrology/encode';
-import type { LifeStageScore, ReportChapter, ReportSubsection } from '../lib/astrology/types';
-import { buildFactSheet } from '../lib/interpretation/fact-sheet';
+import type { LifeStageScore } from '../lib/astrology/types';
 import { buildFullReport } from '../lib/interpretation/rule-engine';
 
 interface ReportPageProps {
@@ -44,14 +41,6 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [aiStatus, setAiStatus] = useState<{ aiEnabled: boolean; provider: string; model: string }>({
-    aiEnabled: false,
-    provider: 'none',
-    model: '',
-  });
-  const [aiOverrides, setAiOverrides] = useState<Record<string, ReportSubsection[]>>({});
-  const [enhancingChapter, setEnhancingChapter] = useState<string | null>(null);
-  const [enhanceNotice, setEnhanceNotice] = useState<string | null>(null);
 
   const reportInput = useMemo(
     () => ({ ...initialInput, viewYear }),
@@ -59,16 +48,6 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
   );
 
   const report = useMemo(() => buildFullReport(reportInput), [reportInput]);
-
-  useEffect(() => {
-    setAiOverrides((prev) => {
-      const next: Record<string, ReportSubsection[]> = {};
-      for (const [k, v] of Object.entries(prev)) {
-        if (!['10', '11', '12', '13'].includes(k)) next[k] = v;
-      }
-      return next;
-    });
-  }, [viewYear]);
 
   useEffect(() => {
     const shareToken = encodeBirthToken(reportInput);
@@ -84,21 +63,6 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
     });
   }, [reportInput, report]);
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/status')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (active && d && typeof d.aiEnabled === 'boolean') setAiStatus(d);
-      })
-      .catch(() => {
-        // Ignore offline/static mode
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const handleShare = async () => {
     setMenuOpen(false);
     const shareToken = encodeBirthToken(reportInput);
@@ -109,57 +73,6 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
       window.prompt('Sao chép liên kết lá số:', url);
-    }
-  };
-
-  const handleEnhanceChapter = async (ch: ReportChapter) => {
-    if (!aiStatus.aiEnabled) {
-      setEnhanceNotice(
-        'Chưa gắn API key AI. Bạn đang đọc trọn bộ luận giải Cổ thư tất định miễn phí. Khi thêm GEMINI_API_KEY (hoặc OPENAI_API_KEY) vào Cloudflare Pages / .env.local, nút này sẽ nâng cấp chương bằng AI.',
-      );
-      window.setTimeout(() => setEnhanceNotice(null), 6000);
-      return;
-    }
-    setEnhancingChapter(ch.number);
-    setEnhanceNotice(null);
-    try {
-      const res = await fetch('/api/interpret', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          factSheet: buildFactSheet(report),
-          chapterNumber: ch.number,
-          chapterTitle: ch.title,
-          subsectionTitles: ch.subsections.map((s) => s.title),
-        }),
-      });
-      const data = (await res.json()) as {
-        subsections?: { title: string; paragraphs: string[]; bullets?: string[] }[];
-        error?: string;
-      };
-      if (data.error) {
-        setEnhanceNotice(data.error);
-      } else if (Array.isArray(data.subsections) && data.subsections.length > 0) {
-        const merged: ReportSubsection[] = ch.subsections.map((orig, idx) => {
-          const match =
-            data.subsections!.find((s) => s.title === orig.title) || data.subsections![idx];
-          if (!match) return orig;
-          return {
-            ...orig,
-            paragraphs:
-              Array.isArray(match.paragraphs) && match.paragraphs.length
-                ? match.paragraphs
-                : orig.paragraphs,
-            bullets:
-              Array.isArray(match.bullets) && match.bullets.length ? match.bullets : orig.bullets,
-          };
-        });
-        setAiOverrides((prev) => ({ ...prev, [ch.number]: merged }));
-      }
-    } catch {
-      setEnhanceNotice('Không thể kết nối máy chủ AI lúc này.');
-    } finally {
-      setEnhancingChapter(null);
     }
   };
 
@@ -223,7 +136,7 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
                     }}
                     className="w-full px-3 py-2.5 rounded-xl hover:bg-[#E6F6F5] flex items-center gap-2.5 cursor-pointer"
                   >
-                    <MessageSquareText className="w-4 h-4 text-[#B68942]" /> Hỏi đáp trên lá số
+                    <MessageSquareText className="w-4 h-4 text-[#B68942]" /> Hỏi sâu hơn
                   </button>
                   <button
                     type="button"
@@ -414,12 +327,6 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
                 <Eye className="w-4 h-4 text-[#188E8C]" /> Xem lá số
               </button>
             </div>
-
-            {enhanceNotice && (
-              <div className="mt-5 px-4 py-3 rounded-xl bg-[#FAF2E2] border border-[#B68942]/35 font-ui text-[12px] text-[#7A5415] leading-relaxed">
-                {enhanceNotice}
-              </div>
-            )}
           </section>
 
           {/* Clean Hairline MỤC LỤC */}
@@ -458,52 +365,27 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
           {/* Continuous Scroll-Down 13 Chapters with Blur-to-Crisp Reveal */}
           <div className="space-y-12 pt-4">
             {chapters.map((ch) => {
-              const subs = aiOverrides[ch.number] ?? ch.subsections;
-              const isAiUpgraded = Boolean(aiOverrides[ch.number]);
+              const subs = ch.subsections;
 
               return (
                 <ScrollReveal key={ch.id}>
                   <section id={ch.id} className="scroll-mt-20 space-y-4">
-                    <div className="flex items-end justify-between gap-3 pb-2 border-b border-[#74624C]/20">
-                      <div>
-                        <div className="flex items-center gap-2 font-ui text-[10px] font-semibold uppercase tracking-[0.2em]">
-                          <span
-                            className={
-                              ch.group === 'annual' ? 'text-[#A6342F]' : 'text-[#188E8C]'
-                            }
-                          >
-                            {ch.group === 'annual'
-                              ? `Vận hạn ${chart.viewYear}`
-                              : `Chương ${ch.number}`}
-                          </span>
-                          {isAiUpgraded && (
-                            <span className="px-2 py-0.5 rounded-full bg-[#E6F6F5] text-[#106463] text-[9.5px]">
-                              AI nâng cao
-                            </span>
-                          )}
-                        </div>
-                        <h2 className="font-display text-[26px] sm:text-[29px] italic font-semibold text-[#221E1C] mt-0.5 leading-tight">
-                          {ch.title}
-                        </h2>
-                        <p className="font-ui text-[11.5px] text-[#7B7065] mt-1">{ch.subtitle}</p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleEnhanceChapter(ch)}
-                        disabled={enhancingChapter === ch.number}
-                        aria-label={isAiUpgraded ? `Luận lại chương ${ch.number} bằng AI` : `Viết sâu chương ${ch.number} bằng AI`}
-                        className="no-print shrink-0 px-2.5 py-1.5 rounded-full border border-[#188E8C]/30 text-[#106463] font-ui text-[10.5px] font-medium hover:bg-[#E6F6F5] transition-colors inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                      >
-                        {enhancingChapter === ch.number ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : (
-                          <Wand2 className="w-3 h-3" />
-                        )}
-                        <span className="hidden sm:inline">
-                          {isAiUpgraded ? 'Luận lại AI' : 'Viết sâu AI'}
+                    <div className="pb-2 border-b border-[#74624C]/20">
+                      <div className="flex items-center gap-2 font-ui text-[10px] font-semibold uppercase tracking-[0.2em]">
+                        <span
+                          className={
+                            ch.group === 'annual' ? 'text-[#A6342F]' : 'text-[#188E8C]'
+                          }
+                        >
+                          {ch.group === 'annual'
+                            ? `Vận hạn ${chart.viewYear}`
+                            : `Chương ${ch.number}`}
                         </span>
-                      </button>
+                      </div>
+                      <h2 className="font-display text-[26px] sm:text-[29px] italic font-semibold text-[#221E1C] mt-0.5 leading-tight">
+                        {ch.title}
+                      </h2>
+                      <p className="font-ui text-[11.5px] text-[#7B7065] mt-1">{ch.subtitle}</p>
                     </div>
 
                     {/* Chapter 01 Visualizations */}
@@ -659,13 +541,13 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
         </main>
       </div>
 
-      {/* Floating Ask Button */}
+      {/* Floating Deep Q&A Button */}
       <button
         type="button"
         onClick={() => setAskOpen(true)}
         className="no-print fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-[#188E8C] text-white shadow-xl shadow-[#188E8C]/30 hover:bg-[#106463] transition-all inline-flex items-center gap-2 font-ui text-[12.5px] font-semibold cursor-pointer"
       >
-        <MessageSquareText className="w-4 h-4" /> Hỏi đáp
+        <MessageSquareText className="w-4 h-4" /> Hỏi sâu hơn
       </button>
 
       {/* Tam Vận Detail Modal */}
@@ -715,12 +597,7 @@ export function ReportPage({ token, onBackHome }: ReportPageProps) {
         initialPalace={laSoFocusPalace}
       />
       <GlossaryModal termKey={glossaryTerm} onClose={() => setGlossaryTerm(null)} />
-      <AskDrawer
-        open={askOpen}
-        onClose={() => setAskOpen(false)}
-        report={report}
-        aiEnabled={aiStatus.aiEnabled}
-      />
+      <AskDrawer open={askOpen} onClose={() => setAskOpen(false)} />
     </div>
   );
 }
