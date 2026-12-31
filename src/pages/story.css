@@ -180,3 +180,134 @@
   .avh-story, .avh-story *, .avh-story *::before { animation: none !important; transition: none !important; }
   .story-page { opacity: 1; }
 }
+
+/* Per-page illustrations, lunar calendar and tap targets */
+.story-bar nav { gap: 0; }
+.story-bar nav button { padding-inline: clamp(1px,.38vw,3px); min-width: 0; }
+.story-page[data-topic] .story-art { height: clamp(104px,19vh,176px); margin-bottom: 2vh; }
+.story-page[data-topic] h1, .story-page[data-season] h1, .story-page[data-story=months] h1,
+.story-page[data-story=elements] h1 {
+  margin-block: 10px clamp(13px,2.4vh,25px);
+  font-size: clamp(31px,min(4.5vw,6vh),53px);
+}
+.story-page[data-topic] .story-line { font-size: clamp(17px,1.6vw,20px); max-width: 29em; }
+.story-page[data-topic] .story-detail { font-size: clamp(15px,1.4vw,17px); max-width: 29em; }
+.topic-anchor { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: clamp(15px,3vh,28px); color: #1f6158; font-size: 12px; }
+.topic-anchor::before,.topic-anchor::after { content: ''; width: 22px; height: 1px; background: #c9ac77; }
+[data-story=love] .story-art { stroke: #a34e48; }
+[data-story=wealth] .story-art { stroke: #906027; }
+[data-story=career] .story-art { stroke: #376885; }
+.element-graphic { display: flex; justify-content: center; align-items: center; gap: clamp(22px,4vw,49px); margin-bottom: 3vh; }
+.element-graphic svg { width: min(23vh,40vw,195px); }
+.element-graphic dl { display: grid; gap: clamp(6px,1.28vh,13px); font: 500 13px/1.35 var(--font-ui); width: 110px; }
+.element-graphic dl div { display: flex; justify-content: space-between; }
+.element-graphic dt { display: flex; align-items: center; gap: 8px; }
+.element-graphic i { width: 8px; height: 8px; border-radius: 50%; }
+.element-graphic dd { font-variant-numeric: tabular-nums; color: #574c3a; }
+.story-page[data-season] .story-art { height: clamp(88px,16vh,154px); margin-bottom: 1.5vh; }
+.story-page[data-story=spring] .story-art { stroke: #a65a4b; }
+.story-page[data-story=summer] .story-art { stroke: #aa661f; }
+.story-page[data-story=autumn] .story-art { stroke: #936130; }
+.story-page[data-story=winter] .story-art { stroke: #426c7d; }
+.season-list { width: min(100%, 510px); text-align: left; text-wrap: pretty; }
+.season-list li { display: grid; grid-template-columns: 50px 1fr; gap: 18px; padding: clamp(10px,1.6vh,16px) 0; }
+.season-list li + li { border-top: 1px solid #94723e38; }
+.season-number { color: #986a31; font: italic 600 39px/1 var(--font-num); text-align: center; }
+.season-heading { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.season-heading b { font: 600 17px/1.35 var(--font-display); }
+.season-heading span,.month-basis { font-size: 12px; font-weight: 500; }
+[data-tone] { color: #66573d; }
+[data-tone="Thuận lợi"] { color: #12675a; }
+[data-tone="Lưu ý"] { color: #a04437; }
+.season-heading span::before { content:''; display:inline-block; vertical-align: 2px; margin-right: 6px; width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
+.season-list p { color: #4b4437; font: 400 16px/1.55 var(--font-body); margin-top: 4px; }
+.month-panel { width: min(100%, 490px); }
+.month-hint { color: #685941; font-size: 12px; }
+.month-plot { position: relative; padding-bottom: 32px; margin: .5vh auto 2vh; width: min(100%,62vh); }
+.month-plot svg { width: 100%; }
+.month-picker { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); }
+.month-picker button { display: grid; align-items: end; justify-items: center; color: #30574e; font-size: 13px; border-radius: 16px; }
+.month-picker span { width: min(29px,100%); line-height: 28px; border-radius: 20px; transition: color .3s,background .3s; }
+.month-picker [aria-pressed=true] span { color: white; background: #18665e; }
+.month-picker [aria-pressed=false]:hover span { background: #dae8dd; }
+.month-reading { min-height: 155px; }
+.month-title { font: 600 22px/1.5 var(--font-display); }
+.month-title strong { display: inline-block; color: #8d6129; padding-left: 9px; font-size: 20px; }
+.month-basis { color: #635846; margin: 5px auto 12px; }
+.month-reading p:last-child { font: 400 17px/1.6 var(--font-body); color: #3b3326; max-width: 25em; margin-inline: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Tie opacity and displacement to actual scrolling, even when the reader pauses mid-gesture. */
+  .story-page.in-view .story-frame { filter: blur(calc((1 - var(--clarity)) * 2.5px)); }
+  .in-view .story-frame > * {
+    opacity: clamp(0,calc(var(--clarity) * 2 - var(--threshold, .18)),1);
+    translate: 0 calc((1 - var(--clarity)) * var(--travel, 14px));
+    animation-duration: .72s;
+  }
+  .in-view .story-frame h1 { --threshold: .48; --travel: 27px; animation-delay: .22s; }
+  .in-view .story-frame .story-line { --threshold: .65; --travel: 35px; animation-delay: .38s; }
+  .in-view .story-frame .story-detail { --threshold: .82; --travel: 41px; animation-delay: .59s; }
+  .in-view .story-frame .topic-anchor { --threshold: .94; animation-delay: .76s; }
+  .in-view .season-list li, .in-view .element-graphic dl div, .month-reading {
+    animation: story-arrive .65s var(--silk) backwards;
+  }
+  .in-view .season-list li { opacity: clamp(0,calc(var(--clarity) * 2 - .52),1); }
+  .in-view .season-list li:nth-child(2) { opacity: clamp(0,calc(var(--clarity) * 2 - .7),1); }
+  .in-view .season-list li:nth-child(3) { opacity: clamp(0,calc(var(--clarity) * 2 - .92),1); }
+  .in-view .month-fill { animation: appear .8s ease .45s backwards; }
+  .in-view .month-panel { animation-delay: .22s; }
+  .in-view .month-reading { animation-duration: .4s; }
+}
+@media (max-width: 620px) {
+  .season-list li { grid-template-columns: 33px 1fr; gap: 12px; }
+  .season-number { font-size: 32px; }
+  .season-list p { font-size: 15px; line-height: 1.5; }
+  .month-title { font-size: 20px; }
+  .month-reading p:last-child { font-size: 16px; }
+  .month-picker button { font-size: 12px; }
+  .story-page[data-season] .story-art { height: 13vh; }
+  .story-page[data-topic] .story-art { height: 16vh; }
+  .story-page[data-topic] .story-line, .story-page[data-topic] .story-detail { text-wrap: pretty; }
+}
+@media (max-height: 720px) {
+  .story-page[data-season] .story-art { height: 10vh; margin-bottom: 7px; }
+  .story-page[data-topic] .story-art { height: 13vh; }
+  .story-page[data-topic] h1, .story-page[data-season] h1, .story-page[data-story=months] h1,
+  .story-page[data-story=elements] h1 { font-size: clamp(26px,4.8vh,34px); margin-block: 6px 10px; }
+  .season-list li { padding: 8px 0; }
+  .season-list p { font-size: 14px; margin-top: 2px; line-height: 1.4; }
+  .season-heading b { font-size: 16px; }
+  .month-plot { width: min(100%,56vh); margin-bottom: 1vh; }
+  .month-reading { min-height: 137px; }
+  .month-basis { margin-block: 3px 6px; }
+  .month-reading p:last-child { font-size: 15px; }
+  .topic-anchor { font-size: 11px; margin-top: 11px; }
+  .story-page[data-topic] .story-line { font-size: 16px; line-height: 1.48; }
+  .story-page[data-topic] .story-detail { font-size: 14px; line-height: 1.5; }
+}
+@media (max-height: 610px) and (orientation: portrait) {
+  .story-page[data-season] .story-art { height: 8vh; }
+  .season-list li { padding: 6px 0; gap: 9px; }
+  .season-list p { font-size: 13.5px; }
+  .topic-anchor::before,.topic-anchor::after { width: 12px; }
+}
+@media (max-height: 470px) and (min-width: 580px) {
+  .story-page[data-season] .story-frame,.story-page[data-story=months] .story-frame { grid-template-columns: 29% 1fr; }
+  .story-page[data-season] .story-art, .story-page[data-topic] .story-art { grid-row: 1 / 6; height: 24vh; }
+  .story-page[data-season] .story-art { grid-row: 1; margin: 0 auto; }
+  .story-page[data-season] .season-list { grid-area: 1 / 2 / 4 / 3; }
+  .story-page[data-season] .story-label,.story-page[data-story=months] .story-label { font-size: 9px; }
+  .season-list li { padding: 5px 0; grid-template-columns: 30px 1fr; gap: 10px; }
+  .season-number { font-size: 26px; }
+  .season-list p { font-size: 13px; }
+  .story-page[data-story=months] .story-frame { display: block; }
+  .story-page[data-story=months] h1 { font-size: 22px; margin-block: 3px; }
+  .month-panel { display: grid; width: 100%; grid-template-columns: 1fr 1fr; column-gap: 13px; align-items: center; }
+  .month-hint { grid-column: span 2; }
+  .month-plot { width: min(100%,75vh); margin-bottom: 0; }
+  .month-reading { min-height: 110px; }
+  .month-reading p:last-child { font-size: 14px; }
+  .month-title { font-size: 17px; }
+  .element-graphic { grid-row: span 4; flex-direction: column; gap: 8px; margin-bottom: 0; }
+  .element-graphic dl { gap: 3px; font-size: 11px; }
+}

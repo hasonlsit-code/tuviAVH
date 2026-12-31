@@ -91,6 +91,25 @@ export function buildFullReport(input: BirthInput): FullReportData {
   };
 }
 
+// Keep the short reading and chapters 11–13 on the same annual interpretation.
+export function annualOutlook(chart: TuViChart) {
+  const target = (type: 'Lộc' | 'Quyền' | 'Khoa' | 'Kỵ', fallback: string) => {
+    const flow = chart.luuNienPhiTinh.find(f => f.type === type);
+    return flow ? chart.palaces[flow.toPalace].name : fallback;
+  };
+  const locName = target('Lộc', 'MỆNH');
+  const quyenName = target('Quyền', 'QUAN LỘC');
+  const khoaName = target('Khoa', 'PHÚC ĐỨC');
+  const kyName = target('Kỵ', 'TẬT ÁCH');
+  const love = kyName === 'PHU THÊ' || kyName === 'MỆNH' ? 'care'
+    : locName === 'PHU THÊ' || khoaName === 'PHU THÊ' ? 'open' : 'steady';
+  const career = locName === 'QUAN LỘC' || quyenName === 'QUAN LỘC' ? 'open'
+    : kyName === 'QUAN LỘC' ? 'care' : 'steady';
+  const wealth = locName === 'TÀI BẠCH' || locName === 'ĐIỀN TRẠCH' ? 'open'
+    : ['TÀI BẠCH', 'ĐIỀN TRẠCH', 'HUYNH ĐỆ'].includes(kyName) ? 'care' : 'steady';
+  return { locName, quyenName, khoaName, kyName, love, career, wealth } as const;
+}
+
 function generateChapters(
   chart: TuViChart,
   bazi: BaZiChart,
@@ -135,17 +154,12 @@ function generateChapters(
   const lnPalace = chart.palaces[chart.currentLuuNienPalace];
 
   const lnLocFlow = chart.luuNienPhiTinh.find((f) => f.type === 'Lộc');
-  const lnQuyenFlow = chart.luuNienPhiTinh.find((f) => f.type === 'Quyền');
-  const lnKhoaFlow = chart.luuNienPhiTinh.find((f) => f.type === 'Khoa');
   const lnKyFlow = chart.luuNienPhiTinh.find((f) => f.type === 'Kỵ');
 
   const dvLocFlow = chart.daiVanPhiTinh.find((f) => f.type === 'Lộc');
   const dvKyFlow = chart.daiVanPhiTinh.find((f) => f.type === 'Kỵ');
 
-  const locName = lnLocFlow ? chart.palaces[lnLocFlow.toPalace].name : 'MỆNH';
-  const quyenName = lnQuyenFlow ? chart.palaces[lnQuyenFlow.toPalace].name : 'QUAN LỘC';
-  const khoaName = lnKhoaFlow ? chart.palaces[lnKhoaFlow.toPalace].name : 'PHÚC ĐỨC';
-  const kyName = lnKyFlow ? chart.palaces[lnKyFlow.toPalace].name : 'TẬT ÁCH';
+  const { locName, quyenName, khoaName, kyName, love, career, wealth } = annualOutlook(chart);
 
   const hasSongKy = dvKyFlow && lnKyFlow && dvKyFlow.toPalace === lnKyFlow.toPalace;
   const hasSongLoc = dvLocFlow && lnLocFlow && dvLocFlow.toPalace === lnLocFlow.toPalace;
@@ -603,7 +617,7 @@ function generateChapters(
           title: `Vận tình cảm năm ${yr}`,
           basis: `Tình trạng hiện tại: ${relText} · Lưu Hóa Kỵ nhập ${kyName}`,
           paragraphs: [
-            `Với người ${relText}, năm ${yrPoint.canChi} mang năng lượng ${kyName === 'PHU THÊ' || kyName === 'MỆNH' ? 'nhiều cảm xúc đan xen và dễ nhạy cảm — cần kiên nhẫn trao đổi rõ ràng thay vì đoán ý nhau' : locName === 'PHU THÊ' || khoaName === 'PHU THÊ' ? 'khởi sắc ấm áp, thuận lợi cho việc mở lòng, làm sâu sắc kết nối hoặc tính chuyện lâu dài' : 'ổn định, tình cảm tiến triển theo đúng mức độ chăm chút thực tế của cả hai'}.`,
+            `Với người ${relText}, năm ${yrPoint.canChi} mang năng lượng ${love === 'care' ? 'nhiều cảm xúc đan xen và dễ nhạy cảm — cần kiên nhẫn trao đổi rõ ràng thay vì đoán ý nhau' : love === 'open' ? 'khởi sắc ấm áp, thuận lợi cho việc mở lòng, làm sâu sắc kết nối hoặc tính chuyện lâu dài' : 'ổn định, tình cảm tiến triển theo đúng mức độ chăm chút thực tế của cả hai'}.`,
           ],
         },
         {
@@ -635,7 +649,7 @@ function generateChapters(
           title: `Cơ hội & thử thách sự nghiệp ${yr}`,
           basis: `Đại vận ${dvPalace.name} · Trục Quan Lộc ${quanLoc.chi}`,
           paragraphs: [
-            `Năm ${yr}, Lưu Hóa Quyền rơi vào **${quyenName}** mang lại tinh thần chủ động và muốn chứng minh năng lực. ${locName === 'QUAN LỘC' || quyenName === 'QUAN LỘC' ? 'Công việc/học tập có bước tiến rõ rệt, dễ được giao trọng trách mới hoặc cơ hội thể hiện vai trò dẫn dắt.' : kyName === 'QUAN LỘC' ? 'Áp lực công việc, thay đổi sếp/cơ cấu hoặc cảm giác muốn chuyển hướng có thể tăng mạnh — hãy chuẩn bị phương án song song trước khi nhảy việc.' : 'Nhịp công việc phù hợp để củng cố chuyên môn, hoàn tất bằng cấp/chứng chỉ hoặc nâng chất lượng đầu ra.'}`,
+            `Năm ${yr}, Lưu Hóa Quyền rơi vào **${quyenName}** mang lại tinh thần chủ động và muốn chứng minh năng lực. ${career === 'open' ? 'Công việc/học tập có bước tiến rõ rệt, dễ được giao trọng trách mới hoặc cơ hội thể hiện vai trò dẫn dắt.' : career === 'care' ? 'Áp lực công việc, thay đổi sếp/cơ cấu hoặc cảm giác muốn chuyển hướng có thể tăng mạnh — hãy chuẩn bị phương án song song trước khi nhảy việc.' : 'Nhịp công việc phù hợp để củng cố chuyên môn, hoàn tất bằng cấp/chứng chỉ hoặc nâng chất lượng đầu ra.'}`,
           ],
         },
         {
@@ -667,9 +681,9 @@ function generateChapters(
           title: `Dòng tiền & cơ hội kinh doanh ${yr}`,
           basis: `Lưu Hóa Lộc (${locName}) · Lưu Hóa Kỵ (${kyName})`,
           paragraphs: [
-            locName === 'TÀI BẠCH' || locName === 'ĐIỀN TRẠCH'
+            wealth === 'open'
               ? `Đây là tín hiệu sáng cho tài chính năm ${yr}: nguồn thu phụ, hợp đồng hoặc giá trị tài sản có khả năng tăng trưởng đáng kể khi ${firstName} chủ động mở rộng kết nối.`
-              : kyName === 'TÀI BẠCH' || kyName === 'ĐIỀN TRẠCH' || kyName === 'HUYNH ĐỆ'
+              : wealth === 'care'
                 ? `Năm ${yr} cần đề cao kỷ luật phòng thủ tiền bạc: tránh cho vay mượn thiếu ràng buộc, thận trọng trước lời mời đầu tư lợi nhuận cao bất thường và kiểm tra kỹ hợp đồng.`
                 : `Dòng tiền năm ${yr} giữ nhịp tương đối đều; lợi nhuận tốt nhất đến từ chính công việc cốt lõi và sự tối ưu chi phí vận hành thay vì đầu cơ may rủi.`,
           ],

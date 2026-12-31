@@ -3,6 +3,8 @@ import { ArrowDown, ArrowUp, ChevronsDown } from 'lucide-react';
 import { PALACE_TITLE_CASE } from '../lib/astrology/constants';
 import type { FullReportData, PalaceScore, YearForecastPoint } from '../lib/astrology/types';
 import { Landscape } from './Landscape';
+import { monthlyReadings, topicReadings, type MonthReading } from './storyData';
+import { MonthlyCurve, ElementRing } from './StoryCharts';
 import './story.css';
 
 const elements = {
@@ -46,7 +48,16 @@ const advice = {
   caution: 'Hãy cho mình thêm thời gian cân nhắc trước một thay đổi lớn.',
 };
 
-function storyPages({ chart, scores }: FullReportData) {
+const seasons = [
+  { art: 'spring', title: 'Mùa xuân' }, { art: 'summer', title: 'Mùa hạ' },
+  { art: 'autumn', title: 'Mùa thu' }, { art: 'winter', title: 'Mùa đông' },
+] as const;
+
+function storyPages(report: FullReportData) {
+  const { chart, scores, bazi } = report;
+  const months = monthlyReadings(report);
+  const strongest = Object.entries(bazi.elementPercents).sort((a,b) => b[1]-a[1]);
+  const dominant = strongest.filter(entry => entry[1] === strongest[0][1]).map(entry => entry[0]);
   const year = scores.yearCurve.find(p => p.year === chart.viewYear)!;
   const peak = scores.yearCurve.reduce((a, b) => a.score >= b.score ? a : b);
   const role = (p: PalaceScore) => (p.palaceIndex - chart.menhPos + 12) % 12;
@@ -61,6 +72,9 @@ function storyPages({ chart, scores }: FullReportData) {
       detail: 'Từ khoảnh khắc ấy, điều gì theo bạn đến năm ' + year.year + '?' },
     { art: chart.napAmElement, label: 'Bản mệnh · Hành ' + chart.napAmElement, title: chart.napAm,
       line: image, detail: thought },
+    { art: 'elements', label: 'Ngũ hành · Bát tự', title: 'Nhật chủ ' + bazi.dayMaster + ' ' + bazi.dayMasterElement,
+      line: dominant.join(' và ') + ' chiếm tỷ lệ cao nhất trong Bát tự của bạn.',
+      detail: 'Để cân bằng các hành, lá số gợi ý bổ sung yếu tố ' + bazi.dungThan.join(' và ') + '.' },
     { art: 'stars', label: 'Điểm tựa · Cung ' + PALACE_TITLE_CASE[best], title: themes[best][0],
       line: 'Trong 12 cung, ' + PALACE_TITLE_CASE[best] + ' nổi bật nhất với ' + scores.bestPalace.score + '/100 điểm.',
       detail: themes[best][1] },
@@ -70,6 +84,12 @@ function storyPages({ chart, scores }: FullReportData) {
     { art: 'compass', label: 'Năm ' + year.canChi + ' · ' + year.year, title: year.label,
       line: 'Lưu niên đi qua cung ' + PALACE_TITLE_CASE[role(scores.palaces[chart.currentLuuNienPalace])] + '.',
       detail: advice[year.tone] },
+    ...topicReadings(report),
+    { art: 'months', label: 'Vận hạn 12 tháng · ' + year.year, title: 'Nhịp năm ' + year.canChi, months },
+    ...seasons.map((season, index) => ({
+      ...season, label: 'Tháng ' + (index*3+1) + ' – ' + (index*3+3) + ' âm lịch · ' + year.year,
+      months: months.slice(index*3, index*3+3),
+    })),
     { art: 'curve', label: 'Hành trình ' + scores.yearCurve[0].year + ' – ' + scores.yearCurve.at(-1)!.year,
       title: 'Dấu mốc ' + peak.year,
       line: 'Năm ' + peak.canChi + ' đạt ' + peak.score + '/100 điểm, cao nhất trong 10 năm trên biểu đồ.',
@@ -80,6 +100,13 @@ function storyPages({ chart, scores }: FullReportData) {
 }
 
 const drawings = {
+  career: 'M36 106h108l-14 16H57zM87 103V39l-6 9-28 48h34m8-46q23 14 32 45H95zM90 40l21 6-21 7M40 130q12-7 24 0t24 0 24 0 24 0',
+  wealth: 'M73 68a32 32 0 1 1 63 6q-3 13-14 20M81 67a24 24 0 1 1 41 17M97 58h16v16H97zM42 85a30 10 0 1 0 60 0 30 10 0 1 0-60 0M42 85v32a30 10 0 0 0 60 0V85M42 96a30 10 0 0 0 60 0M42 107a30 10 0 0 0 60 0',
+  love: 'M90 126C73 111 40 92 40 68c0-26 30-34 50-9 20-25 50-17 50 9 0 24-33 43-50 58ZM90 59c-14 17-14 31 0 39 14-8 14-22 0-39ZM71 116Q93 88 111 116',
+  spring: 'M47 133Q57 95 105 82t30-25M76 96Q53 93 50 66q28 0 26 30ZM94 86q8 23 31 15-8-20-31-15ZM89 57c-23-17 17-35 13-6 20-19 34 15 8 13 18 24-20 31-14 7-17 18-30-11-7-14Z',
+  summer: 'M59 92a31 31 0 1 1 62 0M90 49V34M62 58l-9-11m65 11 9-11M46 79l-10-3m98 3 10-3M34 99q14-9 28 0t28 0 28 0 28 0M42 111q12-9 24 0t24 0 24 0 24 0M57 123q11-9 22 0t22 0 22 0',
+  autumn: 'M117 94a37 37 0 1 0-52-11M44 131q17-23 51-26t44-29M57 116Q47 72 91 60q11 45-34 56ZM57 116l24-39m-9 16-4-11m-3 22 14-6M91 106q20 31 44 10-15-16-44-10Z',
+  winter: 'M91 38l-24 32h13L56 97h18l-26 25h85l-26-25h18l-24-27h13zM91 90v47M66 137h50M48 53v16m-8-8h16m68 10h14m-7-7v14',
   sun: 'M55 93a35 35 0 1 1 70 0M33 95h114M43 102h77m7 0h11M63 109h54M76 116h27M90 43v-9m-28 19-7-8m62 7 7-8M46 75l-9-3m97 3 9-3',
   Kim: 'M44 76l23-23h46l23 23-46 50zM44 76h92M67 53l-4 23 27 50 27-50-4-23M63 76l27-23 27 23',
   Mộc: 'M84 131c0-54 26-69 41-82m-38 53Q76 53 134 41q-3 59-47 61ZM85 117Q83 76 44 79q2 34 41 38ZM84 117 59 92',
@@ -129,6 +156,22 @@ function Emblem({ art, points }: { art: keyof typeof drawings | 'curve'; points:
 
 type StoryProps = { report: FullReportData; onFinish: () => void; onBack: () => void };
 
+function SeasonMonths({ months }: { months: MonthReading[] }) {
+  return (
+    <ol className="season-list">
+      {months.map(({month, palace, tone, note}, i) => (
+        <li key={month} style={{animationDelay: (.32 + .19 * i) + 's'}}>
+          <span className="season-number"><span className="sr-only">Tháng </span>{String(month).padStart(2,'0')}</span>
+          <div>
+            <div className="season-heading"><b>{palace}</b><span data-tone={tone}>{tone}</span></div>
+            <p>{note}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function ReportStory({ report, onFinish, onBack }: StoryProps) {
   const pages = useMemo(() => storyPages(report), [report]);
   const scroller = useRef<HTMLDivElement>(null);
@@ -144,7 +187,7 @@ export function ReportStory({ report, onFinish, onBack }: StoryProps) {
 
   useEffect(() => {
     const root = scroller.current!;
-    const slides = Array.from(root.querySelectorAll<HTMLElement>('section'));
+    const slides = Array.from(root.children) as HTMLElement[];
     root.focus({ preventScroll: true });
     let frame = 0;
     function measure() {
@@ -161,7 +204,7 @@ export function ReportStory({ report, onFinish, onBack }: StoryProps) {
         const offset = Math.max(top - y, y + height - bottom, 0);
         const clarity = Math.max(0, 1 - offset / height);
         if (!clarity && !slide.style.length) continue;
-        slide.classList.toggle('in-view', clarity > .25);
+        slide.classList.toggle('in-view', clarity > .12);
         if (clarity) slide.style.setProperty('--clarity', String(clarity));
         else slide.style.removeProperty('--clarity');
       }
@@ -206,7 +249,7 @@ export function ReportStory({ report, onFinish, onBack }: StoryProps) {
       <header className="story-bar">
         <nav aria-label="Chọn phần câu chuyện">
           {pages.map(({label}, i) => (
-            <button key={i} type="button" aria-label={'Phần ' + (i + 1) + ' · ' + label}
+            <button key={i} type="button" title={label} aria-label={'Phần ' + (i + 1) + ' · ' + label}
               aria-current={current === i ? 'step' : undefined} data-read={i <= current} onClick={() => go(i)} />
           ))}
         </nav>
@@ -219,13 +262,20 @@ export function ReportStory({ report, onFinish, onBack }: StoryProps) {
       </header>
       <div className="story-scroll" ref={scroller} tabIndex={-1} role="region" aria-label="Cuộn để đọc từng phần">
         {pages.map((page, i) => (
-          <section key={page.art} className="story-page" aria-hidden={current !== i}>
+          <section key={page.art} className="story-page" data-story={page.art}
+            data-season={'months' in page && page.art !== 'months' || undefined}
+            data-topic={'anchor' in page || undefined} aria-hidden={current !== i}>
             <div className="story-frame">
-              <Emblem art={page.art} points={report.scores.yearCurve}/>
+              {page.art === 'elements' ? <ElementRing percents={report.bazi.elementPercents}/> :
+                page.art !== 'months' && <Emblem art={page.art} points={report.scores.yearCurve}/>}
               <p className="story-label">{page.label}</p>
               <h1>{page.title}</h1>
-              <p className="story-line">{page.line}</p>
-              <p className="story-detail">{page.detail}</p>
+              {page.art === 'months' ? <MonthlyCurve months={page.months} active={current === i}/> :
+                'months' in page ? <SeasonMonths months={page.months}/> : <>
+                  <p className="story-line">{page.line}</p>
+                  <p className="story-detail">{page.detail}</p>
+                  {'anchor' in page && <p className="topic-anchor">{page.anchor}</p>}
+                </>}
             </div>
           </section>
         ))}
